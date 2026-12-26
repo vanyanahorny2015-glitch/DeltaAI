@@ -369,7 +369,7 @@ fun DrawerContent(
                 Column {
                     Text(
                         if (prefs.contains("api_key")) "Ключ сохранён. Можно вставить новый или удалить."
-                        else "Вставьте ключ Anthropic API. Он хранится только на этом телефоне."
+                        else "Вставьте ключ ИИ. Он хранится только на этом телефоне."
                     )
                     Spacer(Modifier.height(10.dp))
                     OutlinedTextField(
@@ -377,7 +377,7 @@ fun DrawerContent(
                         onValueChange = { keyInput = it },
                         singleLine = true,
                         visualTransformation = PasswordVisualTransformation(),
-                        label = { Text("sk-ant-...") },
+                        label = { Text("sk-...") },
                     )
                 }
             },

@@ -52,7 +52,7 @@ class ChatViewModel(app: Application, val userName: String) : AndroidViewModel(a
     var currentId by mutableStateOf<Long?>(null)
     var busy by mutableStateOf(false)
     var model by mutableStateOf(
-        AiModel.entries.firstOrNull { it.name == prefs.getString("model", null) } ?: AiModel.HAIKU
+        AiModel.entries.firstOrNull { it.name == prefs.getString("model", null) } ?: AiModel.FAST
     )
     val pending = mutableStateListOf<Attachment>()
 

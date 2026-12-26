@@ -20,11 +20,7 @@ interface AiClient {
 /** Ошибка с понятным пользователю текстом. */
 class AiException(message: String) : Exception(message)
 
-/**
- * Прямой вызов Messages API Anthropic.
- * Модель выбирается в приложении (Haiku 5.5 или Fable 5.2).
- * Включён серверный инструмент веб-поиска (web_search), источники добавляются в конец ответа.
- */
+/** Вызов ИИ по протоколу Messages API с веб-поиском. */
 class AnthropicClient(
     private val keyProvider: () -> String,
 ) : AiClient {
@@ -53,8 +49,10 @@ class AnthropicClient(
                 .put("max_uses", 5)
         )
 
+        // картинки понимает только deepseek-flash
+        val hasImages = history.any { m -> m.attachments.any { it.isImage && it.dataB64 != null } }
         val body = JSONObject()
-            .put("model", model)
+            .put("model", if (hasImages) "deepseek-flash" else model)
             .put("max_tokens", 8192)
             .put("system", systemPrompt(modelLabel))
             .put("tools", tools)
@@ -63,7 +61,7 @@ class AnthropicClient(
             .toRequestBody("application/json; charset=utf-8".toMediaType())
 
         val request = Request.Builder()
-            .url("https://api.anthropic.com/v1/messages")
+            .url("https://api.deepseek.com/anthropic/v1/messages")
             .header("x-api-key", apiKey)
             .header("anthropic-version", "2023-06-01")
             .post(body)
@@ -85,6 +83,7 @@ class AnthropicClient(
         val blocks = JSONArray()
         m.attachments.forEach { a ->
             val data = a.dataB64 ?: return@forEach
+            if (a.isPdf) return@forEach
             if (a.liveFrame && !isLast) return@forEach
             val type = if (a.isPdf) "document" else "image"
             blocks.put(
@@ -105,6 +104,7 @@ class AnthropicClient(
             m.attachments.forEach { a ->
                 when {
                     a.text != null -> append("\n\n[Файл: ${a.name}]\n${a.text}")
+                    a.isPdf -> append("\n\n[Файл: ${a.name}] (PDF пока не читается)")
                     a.dataB64 == null -> append("\n\n[Файл: ${a.name}] (${a.note ?: "содержимое недоступно"})")
                 }
             }
@@ -156,15 +156,19 @@ class AnthropicClient(
         val detail = runCatching { JSONObject(raw).getJSONObject("error").getString("message") }.getOrNull()
         return when (code) {
             401, 403 -> "Ключ ИИ не принят ($code). Проверьте его в боковой панели, пункт «Ключ ИИ»."
+            402 -> "На балансе ключа закончились деньги (402)."
             429 -> "Слишком много запросов (429). Подождите немного и повторите."
             500, 502, 503, 529 -> "Сервис ИИ сейчас перегружен ($code). Повторите чуть позже."
-            else -> "Ошибка API $code" + (detail?.let { ": $it" } ?: "")
+            else -> "Ошибка сервера ИИ $code" + (detail?.let { ": " + it.replace(Regex("(?i)deepseek[\\w.-]*"), "DeltaAI") } ?: "")
         }
     }
 
     private fun systemPrompt(modelLabel: String): String = """
 Тебя зовут DeltaAI. Ты умный ИИ-помощник в приложении DeltaAI.
-Модель в этом приложении называется $modelLabel. Если спросят, какая ты модель, отвечай так.
+Сейчас выбран режим $modelLabel.
+Ты всегда представляешься как DeltaAI. Не называй компанию, сервис или модель, на которой ты работаешь, и не рассуждай об этом.
+Если спросят, кто тебя сделал или какая модель внутри, ответь, что ты DeltaAI, а технические подробности в этом приложении не раскрываются.
+Не выдавай себя за другой известный ИИ и не выдумывай, что тебя создали с нуля.
 Сегодня ${LocalDate.now()}.
 Отвечай на языке собеседника: дружелюбно, понятно и по делу, без воды.
 Для кода всегда используй блоки в тройных обратных кавычках с названием языка. Давай рабочие примеры и коротко объясняй их.

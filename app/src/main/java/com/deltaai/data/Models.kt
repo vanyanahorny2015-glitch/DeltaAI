@@ -7,12 +7,10 @@ import androidx.compose.runtime.setValue
 
 enum class Role { USER, AI }
 
-/** Доступные модели: id для API и название в приложении. */
+/** Режимы: id для API и название в приложении. */
 enum class AiModel(val id: String, val label: String, val hint: String) {
-    HAIKU("claude-haiku-5-5", "ALT 5.5 (Haiku 5.5)", "Быстрая, на каждый день"),
-    SONNET("claude-sonnet-5-6", "Sonnet 5.6", "Умная и быстрая, для большинства задач"),
-    OPUS("claude-opus-5-6", "Opus 5.6", "Для сложного кода и рассуждений"),
-    FABLE("claude-fable-5-2", "Fable 5.2", "Самая сильная, медленнее и дороже"),
+    FAST("deepseek-flash", "DeltaAI Быстрый", "На каждый день, видит фото"),
+    SMART("deepseek-v4-pro", "DeltaAI Умный", "Для сложного кода и задач"),
 }
 
 /**

@@ -1,4 +1,6 @@
-# DeltaAI (Android, Kotlin + Jetpack Compose)
+# DeltaAI
+
+Ключ ИИ вводится в приложении: боковая панель → «Ключ ИИ». В репозиторий его не добавляйте. (Android, Kotlin + Jetpack Compose)
 
 Минимальная версия Android: 8.0 (API 26).
 Модели: Haiku 5.5 («ALT 5.5 (Haiku 5.5)»), Sonnet 5.6, Opus 5.6 и Fable 5.2. Переключатель в шапке чата, выбор запоминается.
