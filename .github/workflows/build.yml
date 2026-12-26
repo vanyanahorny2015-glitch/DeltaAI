@@ -7,6 +7,10 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      HAS_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -28,3 +32,15 @@ jobs:
         with:
           name: DeltaAI-apk
           path: app/build/outputs/apk/debug/app-debug.apk
+
+      # Копия APK в ветке apk. Только когда ключа нет, чтобы он не попал в репозиторий.
+      - name: Положить APK без ключа в ветку apk
+        if: env.HAS_KEY == 'false'
+        run: |
+          mkdir /tmp/out
+          cp app/build/outputs/apk/debug/app-debug.apk /tmp/out/DeltaAI.apk
+          cd /tmp/out
+          git init -q -b apk
+          git add DeltaAI.apk
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "APK без ключа"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" apk
