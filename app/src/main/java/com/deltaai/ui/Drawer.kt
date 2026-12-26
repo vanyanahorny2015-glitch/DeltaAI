@@ -48,6 +48,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
@@ -72,6 +73,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -107,6 +109,8 @@ fun DrawerContent(
     var toDelete by remember { mutableStateOf<ChatSession?>(null) }
     var query by remember { mutableStateOf("") }
     var themeOpen by remember { mutableStateOf(false) }
+    var keyDialog by remember { mutableStateOf(false) }
+    var keyInput by remember { mutableStateOf("") }
 
     ModalDrawerSheet(
         drawerContainerColor = scheme.surface,
@@ -269,6 +273,9 @@ fun DrawerContent(
             )
 
             HorizontalDivider(color = scheme.outlineVariant)
+            TextButton(onClick = { keyInput = ""; keyDialog = true }) {
+                Text("🔑 Ключ ИИ", color = scheme.primary)
+            }
 
             // ---- тема (раскрывается из профиля) ----
             AnimatedVisibility(
@@ -351,6 +358,47 @@ fun DrawerContent(
                 }
             }
         }
+    }
+
+    if (keyDialog) {
+        val prefs = context.getSharedPreferences("deltaai", Context.MODE_PRIVATE)
+        AlertDialog(
+            onDismissRequest = { keyDialog = false },
+            title = { Text("Ключ ИИ") },
+            text = {
+                Column {
+                    Text(
+                        if (prefs.contains("api_key")) "Ключ сохранён. Можно вставить новый или удалить."
+                        else "Вставьте ключ Anthropic API. Он хранится только на этом телефоне."
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    OutlinedTextField(
+                        value = keyInput,
+                        onValueChange = { keyInput = it },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        label = { Text("sk-ant-...") },
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = keyInput.isNotBlank(),
+                    onClick = {
+                        prefs.edit().putString("api_key", keyInput.trim()).apply()
+                        keyDialog = false
+                    },
+                ) { Text("Сохранить") }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        prefs.edit().remove("api_key").apply()
+                        keyDialog = false
+                    },
+                ) { Text("Удалить ключ") }
+            },
+        )
     }
 
     toDelete?.let { s ->

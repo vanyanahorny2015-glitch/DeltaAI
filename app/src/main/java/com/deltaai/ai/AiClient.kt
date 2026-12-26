@@ -26,7 +26,7 @@ class AiException(message: String) : Exception(message)
  * Включён серверный инструмент веб-поиска (web_search), источники добавляются в конец ответа.
  */
 class AnthropicClient(
-    private val apiKey: String,
+    private val keyProvider: () -> String,
 ) : AiClient {
 
     private val http = OkHttpClient.Builder()
@@ -35,9 +35,10 @@ class AnthropicClient(
         .build()
 
     override suspend fun reply(history: List<ChatMessage>, model: String, modelLabel: String): String = withContext(Dispatchers.IO) {
+        val apiKey = keyProvider()
         if (apiKey.isBlank()) {
             throw AiException(
-                "Не задан ключ API. Добавьте строку anthropicApiKey=... в ~/.gradle/gradle.properties и пересоберите приложение."
+                "Не задан ключ ИИ. Откройте боковую панель и нажмите «Ключ ИИ»."
             )
         }
 
@@ -154,7 +155,7 @@ class AnthropicClient(
     private fun describe(code: Int, raw: String): String {
         val detail = runCatching { JSONObject(raw).getJSONObject("error").getString("message") }.getOrNull()
         return when (code) {
-            401, 403 -> "Ключ API не принят ($code). Проверьте anthropicApiKey."
+            401, 403 -> "Ключ ИИ не принят ($code). Проверьте его в боковой панели, пункт «Ключ ИИ»."
             429 -> "Слишком много запросов (429). Подождите немного и повторите."
             500, 502, 503, 529 -> "Сервис ИИ сейчас перегружен ($code). Повторите чуть позже."
             else -> "Ошибка API $code" + (detail?.let { ": $it" } ?: "")

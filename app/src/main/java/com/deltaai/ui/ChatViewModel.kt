@@ -44,8 +44,8 @@ private const val MAX_IMAGE_SIDE = 2000
 
 class ChatViewModel(app: Application, val userName: String) : AndroidViewModel(app) {
 
-    private val ai: AiClient = AnthropicClient(BuildConfig.ANTHROPIC_API_KEY)
     private val prefs = app.getSharedPreferences("deltaai", Context.MODE_PRIVATE)
+    private val ai: AiClient = AnthropicClient { prefs.getString("api_key", null) ?: BuildConfig.ANTHROPIC_API_KEY }
     private val writer = Executors.newSingleThreadExecutor()
 
     val sessions = mutableStateListOf<ChatSession>()
